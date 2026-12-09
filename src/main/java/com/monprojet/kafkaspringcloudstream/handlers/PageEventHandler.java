@@ -41,4 +41,15 @@ public class PageEventHandler {
         };
     }
 
+    @Bean
+    public Function<KStream<String, PageEvent>, KStream<String, Long>> kStreamFunction() {
+        return (input) -> input
+                .filter((k, v) -> v.duration() > 100)
+                .map((k, v) -> new KeyValue<>(v.name(), v.duration()))
+                .groupByKey(Grouped.with(Serdes.String(), Serdes.Long()))
+                .windowedBy(TimeWindows.ofSizeAndGrace(Duration.ofSeconds(5), Duration.ZERO))
+                .count(Materialized.as("count-store"))
+                .toStream()
+                .map((k, v) -> new KeyValue<>(k.key(), v));
+    }
 }
